@@ -1,20 +1,21 @@
 source:
-  type: ip_camera
+  type: image
   params:
-    url: "http://192.168.0.132:8080/video"
-    width: 640
-    height: 480
+    path: "routes/markers/demo_frame.png"
+    width: 1280
+    height: 720
 
 detector:
-  type: yolo
+  type: marker
   params:
-    model_path: "models/plastic_best.pt"
-    conf_threshold: 0.5
+    route_path: "routes/demo_museum.yaml"
+    marker_length: 0.08
 
 renderer:
-  type: opengl
+  type: excursion
   params:
-    width: 1024
-    height: 768
+    route_path: "routes/demo_museum.yaml"
+    width: 1280
+    height: 720
     show_fps: true
-    show_recommendation: true
+    marker_length: 0.08

@@ -1,0 +1,20 @@
+source:
+  type: ip_camera
+  params:
+    url: "http://192.168.0.132:8080/video"
+    width: 640
+    height: 480
+
+detector:
+  type: yolo
+  params:
+    model_path: "models/plastic_best.pt"
+    conf_threshold: 0.5
+
+renderer:
+  type: opengl
+  params:
+    width: 1024
+    height: 768
+    show_fps: true
+    show_recommendation: true

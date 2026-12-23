@@ -1,0 +1,29 @@
+title: Показательный маршрут
+points:
+- id: entrance
+  marker_id: 0
+  title: Вход в зал
+  task: Наведите камеру на метку. На ней должна появиться механическая сова.
+  object: owl
+  color:
+  - 47
+  - 111
+  - 94
+- id: showcase
+  marker_id: 1
+  title: Витрина
+  task: Найдите вторую метку. Запомните, какой объект появился над ней.
+  object: models/exhibit_stand.obj
+  color:
+  - 166
+  - 92
+  - 48
+- id: finish
+  marker_id: 2
+  title: Завершение
+  task: Найдите третью метку. Маршрут закрыт, когда открыты все три точки.
+  object: cube
+  color:
+  - 62
+  - 84
+  - 140

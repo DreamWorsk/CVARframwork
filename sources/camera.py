@@ -1,3 +1,5 @@
+import sys
+
 import cv2
 from framework.core import IVideoSource
 
@@ -11,7 +13,10 @@ class CameraSource(IVideoSource):
     
     def _ensure_opened(self):
         if self.cap is None:
-            self.cap = cv2.VideoCapture(self.device_id)
+            if sys.platform == "win32":
+                self.cap = cv2.VideoCapture(self.device_id, cv2.CAP_DSHOW)
+            else:
+                self.cap = cv2.VideoCapture(self.device_id)
             if not self.cap.isOpened():
                 raise RuntimeError(f"Не удалось открыть камеру {self.device_id}")
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)

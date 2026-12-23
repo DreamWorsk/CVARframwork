@@ -6,14 +6,17 @@ def load_component(component_type: str, name: str, params: dict):
         'source': {
             'camera': ('sources.camera', 'CameraSource'),
             'ip_camera': ('sources.ip_camera', 'IPCameraSource'),
+            'image': ('sources.image_source', 'ImageSource'),
         },
         'detector': {
             'dummy': ('detectors.dummy_detector', 'DummyDetector'),
             'yolo': ('detectors.yolo_classifier', 'YOLOClassifier'),
+            'marker': ('detectors.marker_detector', 'MarkerDetector'),
         },
         'renderer': {
             'simple': ('renderers.simple_renderer', 'SimpleRenderer'),
-            'opengl': ('renderers.opengl_renderer', 'OpenGLRenderer'), 
+            'opengl': ('renderers.opengl_renderer', 'OpenGLRenderer'),
+            'excursion': ('renderers.excursion_renderer', 'ExcursionRenderer'),
         }
     }
     
