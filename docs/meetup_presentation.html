@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AR Studio — прототип платформы</title>
+  <style>
+    :root {
+      --bg: #080812;
+      --panel: #121225;
+      --line: #292940;
+      --text: #f8fafc;
+      --muted: #a1a1b5;
+      --accent: #8b5cf6;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    .deck { height: 100%; }
+    .slide {
+      display: none;
+      height: 100%;
+      padding: 56px 72px 72px;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide.active { display: flex; }
+    .kicker {
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 56px; line-height: 1.1; margin: 0 0 16px; font-weight: 650; }
+    h2 { font-size: 40px; line-height: 1.15; margin: 0 0 28px; font-weight: 650; }
+    p, li { font-size: 24px; line-height: 1.45; color: var(--muted); }
+    .lead { font-size: 26px; max-width: 980px; }
+    ul { margin: 0; padding-left: 28px; }
+    li { margin: 10px 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 24px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 22px; }
+    .card p { margin: 0; font-size: 18px; }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .step {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      min-height: 180px;
+    }
+    .step b { display: block; color: var(--accent); font-size: 28px; margin-bottom: 10px; }
+    .step span { color: var(--text); font-size: 20px; }
+    .markers {
+      display: flex;
+      gap: 28px;
+      margin-top: 12px;
+    }
+    .markers figure { margin: 0; text-align: center; }
+    .markers img {
+      width: 180px;
+      height: 180px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 8px;
+    }
+    .markers figcaption { margin-top: 10px; color: var(--muted); font-size: 18px; }
+    .shot {
+      max-width: 860px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .footer {
+      position: fixed;
+      left: 72px;
+      right: 72px;
+      bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      color: #71718a;
+      font-size: 14px;
+    }
+    .notes {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #19192f;
+      border-top: 1px solid var(--line);
+      padding: 16px 72px 20px;
+      color: var(--text);
+      font-size: 18px;
+    }
+    body.notes-on .notes { display: block; }
+    body.notes-on .slide { padding-bottom: 140px; }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <section class="slide active" data-notes="Представьтесь. Скажите, что это прототип настольной платформы, не мобильное приложение.">
+      <div class="kicker">Студенческий стартап</div>
+      <h1>AR Studio</h1>
+      <p class="lead">Платформа для сборки AR-экскурсий: редактор, движок распознавания меток и проигрыватель.</p>
+      <p>Байтурсынов Арсений</p>
+    </section>
+
+    <section class="slide" data-notes="Коротко про боль музея: нужен цифровой слой над экспонатом, без отдельной команды Unity.">
+      <div class="kicker">Задача</div>
+      <h2>Экскурсия должна оживать у экспоната</h2>
+      <ul>
+        <li>Посетителю нужна подсказка прямо на объекте, а не только табличка.</li>
+        <li>Музею нужен свой маршрут: точки, модели, задания, простой квест.</li>
+        <li>Автору нужен редактор, в котором это собирается и сразу проверяется.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-notes="Подчеркните: Windows, редактор + плеер. YAML хранит маршрут.">
+      <div class="kicker">Продукт</div>
+      <h2>Настольная платформа, не кабинет в браузере</h2>
+      <div class="grid">
+        <div class="card"><h3>Редактор</h3><p>Сцена, метки, модели, логика и игровые правила.</p></div>
+        <div class="card"><h3>AR-движок</h3><p>Камера находит метку ArUco и ставит на неё 3D-объект.</p></div>
+        <div class="card"><h3>Проигрыватель</h3><p>Тот же движок показывает готовый маршрут посетителю.</p></div>
+        <div class="card"><h3>Пакет</h3><p>Маршрут сохраняется в YAML и экспортируется для запуска без редактора.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" data-notes="Это главный механизм. Если спросят про ArUco: печатный маркер, по нему система понимает точку и позу.">
+      <div class="kicker">Как это работает</div>
+      <h2>От метки до задания</h2>
+      <div class="flow">
+        <div class="step"><b>1</b><span>Камера видит печатную метку у экспоната.</span></div>
+        <div class="step"><b>2</b><span>Система узнаёт номер метки и её положение.</span></div>
+        <div class="step"><b>3</b><span>На метке появляется модель этой точки.</span></div>
+        <div class="step"><b>4</b><span>Срабатывает задание, очки или шаг квеста.</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-notes="Покажите три метки. Скажите, что в демо три точки: вход, витрина, завершение.">
+      <div class="kicker">Демо-маршрут</div>
+      <h2>Показательный маршрут</h2>
+      <div class="markers">
+        <figure>
+          <img src="../routes/markers/marker_0.png" alt="Метка 0">
+          <figcaption>0 · Вход в зал · сова</figcaption>
+        </figure>
+        <figure>
+          <img src="../routes/markers/marker_1.png" alt="Метка 1">
+          <figcaption>1 · Витрина · пирамида</figcaption>
+        </figure>
+        <figure>
+          <img src="../routes/markers/marker_2.png" alt="Метка 2">
+          <figcaption>2 · Завершение · куб</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" data-notes="Это кадр из проигрывателя: метка найдена, сова на месте, текст «Сова проснулась», счёт 10.">
+      <div class="kicker">Результат</div>
+      <h2>Метка найдена — сцена собрана</h2>
+      <img class="shot" src="phase8_runtime_quest.png" alt="AR-кадр с совой на метке">
+    </section>
+
+    <section class="slide" data-notes="Переходите к живому редактору. Не обещайте телефон, Unity и готовую анимацию.">
+      <div class="kicker">Дальше</div>
+      <h2>Сейчас покажу прототип</h2>
+      <ul>
+        <li>Главная страница и точки маршрута</li>
+        <li>Сцена: метка и модель</li>
+        <li>Правило «сова проснулась»</li>
+        <li>Цели квеста и просмотр</li>
+      </ul>
+    </section>
+  </div>
+  <div class="footer">
+    <span>AR Studio · прототип</span>
+    <span id="pager">1 / 7</span>
+  </div>
+  <div class="notes" id="notes"></div>
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const pager = document.getElementById("pager");
+    const notes = document.getElementById("notes");
+    let index = 0;
+    function show(next) {
+      index = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === index));
+      pager.textContent = (index + 1) + " / " + slides.length;
+      notes.textContent = slides[index].dataset.notes || "";
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") show(index + 1);
+      if (event.key === "ArrowLeft" || event.key === "PageUp") show(index - 1);
+      if (event.key === "Home") show(0);
+      if (event.key === "End") show(slides.length - 1);
+      if (event.key === "n" || event.key === "N" || event.key === "т" || event.key === "Т") {
+        document.body.classList.toggle("notes-on");
+      }
+      if (event.key === "f" || event.key === "F" || event.key === "а" || event.key === "А") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+    document.addEventListener("click", () => show(index + 1));
+    show(0);
+  </script>
+</body>
+</html>

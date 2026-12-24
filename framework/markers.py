@@ -4,9 +4,10 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from framework.paths import resource_path
 
 DICTIONARY = "DICT_4X4_50"
-MARKER_DIR = Path(__file__).resolve().parents[1] / "routes" / "markers"
+MARKER_DIR = resource_path("routes", "markers")
 
 
 def dictionary():

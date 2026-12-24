@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 from framework.core import IRenderer
 from framework.i18n import t
 from framework.route import load_route
+from framework.transform import apply_local_transform
 from renderers.obj_mesh import load_model, load_owl_parts, load_waver
 
 
@@ -46,11 +47,13 @@ class ExcursionRenderer(IRenderer):
         scale_x = self.width / frame.shape[1]
         scale_y = self.height / frame.shape[0]
 
+        overlay = detection_result.get("_interaction") or {}
+        hidden = set(overlay.get("hidden") or [])
         for item in detection_result.get("points", []):
             corners = np.array(item["corners"], dtype=np.float32)
             corners[:, 0] *= scale_x
             corners[:, 1] *= scale_y
-            self._draw_marker(canvas, corners, item)
+            self._draw_marker(canvas, corners, item, hidden=hidden)
             self.visited.add(item["point"]["id"])
 
         canvas = self._draw_interface(canvas, detection_result)
@@ -75,9 +78,12 @@ class ExcursionRenderer(IRenderer):
         except cv2.error:
             pass
 
-    def _draw_marker(self, canvas, corners, item):
+    def _draw_marker(self, canvas, corners, item, hidden=None):
         color = tuple(int(channel) for channel in item["point"]["color"])
         cv2.polylines(canvas, [corners.astype(np.int32)], True, color, 2)
+        point_id = str(item.get("point", {}).get("id", ""))
+        if hidden and point_id in hidden:
+            return
         if item.get("rvec") is None or item.get("tvec") is None:
             return
 
@@ -97,6 +103,7 @@ class ExcursionRenderer(IRenderer):
             self.marker_length,
             color,
             self.route.get("root"),
+            item["point"].get("transform"),
         )
 
     def _draw_interface(self, canvas, detection_result):
@@ -105,16 +112,41 @@ class ExcursionRenderer(IRenderer):
         draw.rectangle((0, 0, self.width, 64), fill=(14, 11, 9, 190))
         draw.text((20, 16), self.route["title"], font=self.font_title, fill=(244, 236, 227, 255))
 
+        overlay = detection_result.get("_interaction") or {}
+        game = overlay.get("game") or {}
+        game_active = bool(game.get("active"))
         progress = f"{len(self.visited)} / {len(self.route['points'])}"
-        draw.text((self.width - 140, 20), progress, font=self.font, fill=(244, 236, 227, 255))
+        score = overlay.get("score")
+        if score is not None:
+            progress = f"{t('hud.score')} {int(score)}    {progress}"
+        if game_active:
+            progress = f"{t('hud.hp')} {int(game.get('health', 0))}    {progress}"
+            remaining = float(game.get("remaining") or 0)
+            if remaining > 0 or game.get("status") == "lost":
+                progress = f"{int(remaining)}s    {progress}"
+        draw.text((self.width - 420, 20), progress, font=self.font, fill=(244, 236, 227, 255))
 
         active = (detection_result.get("points") or [None])[0]
         panel_top = self.height - 150
         draw.rectangle((0, panel_top, self.width, self.height), fill=(14, 11, 9, 200))
+        overlay_text = str(overlay.get("text") or "")
+        game = overlay.get("game") or {}
+        game_active = bool(game.get("active"))
+        status = str(game.get("status") or "")
+        if game_active and status in {"won", "lost"} and not overlay_text:
+            overlay_text = t("hud.victory") if status == "won" else t("hud.defeat")
+        inventory = game.get("inventory") or [] if game_active else []
+        if inventory and overlay_text:
+            overlay_text = f"{overlay_text}   [{' '.join(str(item) for item in inventory)}]"
+        elif inventory:
+            overlay_text = t("hud.inventory", items=", ".join(str(item) for item in inventory))
         if active:
             point = active["point"]
             draw.text((20, panel_top + 16), point["title"], font=self.font, fill=(244, 236, 227, 255))
-            draw.text((20, panel_top + 52), point["task"], font=self.font_small, fill=(214, 196, 176, 255))
+            body = overlay_text or point["task"]
+            draw.text((20, panel_top + 52), body, font=self.font_small, fill=(214, 196, 176, 255))
+        elif overlay_text:
+            draw.text((20, panel_top + 28), overlay_text, font=self.font, fill=(244, 236, 227, 255))
         elif detection_result.get("unknown_markers"):
             draw.text(
                 (20, panel_top + 28),
@@ -146,16 +178,16 @@ class ExcursionRenderer(IRenderer):
         return cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
 
 
-def _draw_object(canvas, kind, rvec, tvec, camera_matrix, marker_length, color, route_root=None):
+def _draw_object(canvas, kind, rvec, tvec, camera_matrix, marker_length, color, route_root=None, transform=None):
     if kind == "waver":
-        _draw_waver(canvas, rvec, tvec, camera_matrix)
+        _draw_waver(canvas, rvec, tvec, camera_matrix, transform)
         return
     if kind == "owl":
-        _draw_owl(canvas, rvec, tvec, camera_matrix)
+        _draw_owl(canvas, rvec, tvec, camera_matrix, transform)
         return
     mesh = load_model(kind, route_root)
     if mesh is not None:
-        _draw_mesh(canvas, mesh, rvec, tvec, camera_matrix)
+        _draw_mesh(canvas, mesh, rvec, tvec, camera_matrix, transform)
         return
 
     half = marker_length / 2.0
@@ -186,13 +218,14 @@ def _draw_object(canvas, kind, rvec, tvec, camera_matrix, marker_length, color, 
             (0, 4), (1, 5), (2, 6), (3, 7),
         ]
 
+    vertices = apply_local_transform(vertices, transform)
     projected, _ = cv2.projectPoints(vertices, rvec, tvec, camera_matrix, np.zeros(5))
     pixels = projected.reshape(-1, 2).astype(int)
     for start, end in edges:
         cv2.line(canvas, tuple(pixels[start]), tuple(pixels[end]), color, 2, cv2.LINE_AA)
 
 
-def _draw_owl(canvas, rvec, tvec, camera_matrix):
+def _draw_owl(canvas, rvec, tvec, camera_matrix, transform=None):
     parts = load_owl_parts()
     yaw = _facing_yaw(rvec, tvec)
     flap = 0.48 * math.sin(time.time() * 7.0)
@@ -204,9 +237,9 @@ def _draw_owl(canvas, rvec, tvec, camera_matrix):
     body["vertices"] = _rotate_z(body["vertices"], yaw)
     left["vertices"] = _rotate_z(left["vertices"], yaw)
     right["vertices"] = _rotate_z(right["vertices"], yaw)
-    _draw_mesh(canvas, body, rvec, tvec, camera_matrix)
-    _draw_mesh(canvas, left, rvec, tvec, camera_matrix)
-    _draw_mesh(canvas, right, rvec, tvec, camera_matrix)
+    _draw_mesh(canvas, body, rvec, tvec, camera_matrix, transform)
+    _draw_mesh(canvas, left, rvec, tvec, camera_matrix, transform)
+    _draw_mesh(canvas, right, rvec, tvec, camera_matrix, transform)
 
 
 def _facing_yaw(rvec, tvec) -> float:
@@ -233,15 +266,15 @@ def _rotate_z(vertices, angle):
     return rotated.astype(np.float32)
 
 
-def _draw_waver(canvas, rvec, tvec, camera_matrix):
+def _draw_waver(canvas, rvec, tvec, camera_matrix, transform=None):
     model = load_waver()
     phase = time.time() * 6.0
     lift = 0.95 + 0.25 * math.sin(phase)
     flap = 0.85 * math.sin(phase * 2.0)
     arm = dict(model["arm"])
     arm["vertices"] = _swing_arm(model["arm"]["vertices"], model["shoulder"], lift, flap)
-    _draw_mesh(canvas, model["body"], rvec, tvec, camera_matrix)
-    _draw_mesh(canvas, arm, rvec, tvec, camera_matrix)
+    _draw_mesh(canvas, model["body"], rvec, tvec, camera_matrix, transform)
+    _draw_mesh(canvas, arm, rvec, tvec, camera_matrix, transform)
 
 
 def _swing_arm(vertices, shoulder, lift, flap):
@@ -257,8 +290,8 @@ def _swing_arm(vertices, shoulder, lift, flap):
     return (shifted + shoulder).astype(np.float32)
 
 
-def _draw_mesh(canvas, mesh, rvec, tvec, camera_matrix):
-    vertices = mesh["vertices"]
+def _draw_mesh(canvas, mesh, rvec, tvec, camera_matrix, transform=None):
+    vertices = apply_local_transform(np.array(mesh["vertices"], dtype=np.float32), transform)
     rotation, _ = cv2.Rodrigues(rvec)
     camera_points = (rotation @ vertices.T).T + np.array(tvec, dtype=np.float32).reshape(1, 3)
     projected, _ = cv2.projectPoints(vertices, rvec, tvec, camera_matrix, np.zeros(5))

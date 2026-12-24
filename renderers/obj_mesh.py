@@ -3,18 +3,28 @@ from pathlib import Path
 
 import numpy as np
 
+from framework.paths import resource_path
 
-ROOT = Path(__file__).resolve().parents[1]
+
 MESH_CACHE = {}
-KNOWN_MODELS = {
-    "hearthstone": ROOT / "models" / "hearthstone.obj",
-    "owl": ROOT / "models" / "owl.ply",
-}
+
+
+def _models_dir() -> Path:
+    return resource_path("models")
+
+
+def _known_models() -> dict[str, Path]:
+    root = _models_dir()
+    return {
+        "hearthstone": root / "hearthstone.obj",
+        "owl": root / "owl.ply",
+    }
 
 
 def resolve_model(kind: str, route_root: str | Path | None = None) -> Path | None:
-    if kind in KNOWN_MODELS:
-        path = KNOWN_MODELS[kind]
+    known = _known_models()
+    if kind in known:
+        path = known[kind]
         return path if path.is_file() else None
     path = Path(kind)
     candidates = []
@@ -23,7 +33,8 @@ def resolve_model(kind: str, route_root: str | Path | None = None) -> Path | Non
     else:
         if route_root:
             candidates.append(Path(route_root) / path)
-        candidates.append(ROOT / path)
+        candidates.append(resource_path() / path)
+        candidates.append(_models_dir() / path.name)
     for candidate in candidates:
         if candidate.suffix.lower() in {".obj", ".ply"} and candidate.is_file():
             return candidate
@@ -84,7 +95,7 @@ def load_owl_parts() -> dict:
     key = "owl_parts"
     if key in MESH_CACHE:
         return MESH_CACHE[key]
-    mesh = load_ply(ROOT / "models" / "owl.ply")
+    mesh = load_ply(_models_dir() / "owl.ply")
     vertices = mesh["vertices"]
     left_faces = []
     right_faces = []
@@ -134,13 +145,14 @@ def load_waver() -> dict:
     key = "waver"
     if key in MESH_CACHE:
         return MESH_CACHE[key]
-    meta_path = ROOT / "models" / "waver.json"
+    models = _models_dir()
+    meta_path = models / "waver.json"
     shoulder = [0.018, 0.0, 0.056]
     if meta_path.is_file():
         shoulder = json.loads(meta_path.read_text(encoding="utf-8")).get("shoulder", shoulder)
     scale = 1.35
-    body = load_obj(ROOT / "models" / "waver_body.obj")
-    arm = load_obj(ROOT / "models" / "waver_arm.obj")
+    body = load_obj(models / "waver_body.obj")
+    arm = load_obj(models / "waver_arm.obj")
     model = {
         "body": {"vertices": body["vertices"] * scale, "faces": body["faces"]},
         "arm": {"vertices": arm["vertices"] * scale, "faces": arm["faces"]},

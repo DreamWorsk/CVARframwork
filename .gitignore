@@ -24,3 +24,15 @@ runs/
 # Системные файлы
 .DS_Store
 Thumbs.db
+
+# PyInstaller / portable output
+dist/
+build/pyi/
+logs/
+*.log
+
+# Local debug leftovers and Blender backups
+qt_err.txt
+qt_out.txt
+*.blend1
+models/Без имени.blend

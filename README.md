@@ -1,12 +1,21 @@
 Платформа AR-экскурсий
 Каркас, на котором разработчик подключает маршрут файлом. Кадр проходит через камеру, поиск метки точки и вывод объекта с заданием. Показательный маршрут лежит в `routes/demo_museum.yaml`, метки для печати — в `routes/markers`.
 
-Запуск редактора на Python 3.14:
+Запуск редактора из исходников:
 
 ```
 python tools/make_markers.py
 python main.py
 ```
+
+Сборка Windows без установленного Python у конечного пользователя:
+
+```
+pip install -r requirements.txt -r requirements-build.txt
+python build/build_windows.py
+```
+
+Готовые каталоги: `dist/ARStudio/ARStudio.exe`, `dist/ARStudioPlayer/ARStudioPlayer.exe`, `dist/ARStudio_Portable/`.
 
 В редакторе маршрут сохраняется в файл и открывается кнопкой «Запустить». Проигрыватель берёт камеру компьютера. Без камеры тот же маршрут можно открыть на готовом кадре:
 

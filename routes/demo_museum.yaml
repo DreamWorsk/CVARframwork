@@ -1,4 +1,95 @@
 title: Показательный маршрут
+interaction_version: 1
+variables:
+  owl_awake:
+    type: bool
+    value: false
+  score:
+    type: int
+    value: 0
+game:
+  version: 1
+  health: 3
+  countdown: 0
+  objectives:
+  - id: see_owl
+    title: Найди сову
+    target: entrance
+  - id: see_pyramid
+    title: Найди пирамиду
+    target: showcase
+  - id: see_cube
+    title: Найди куб
+    target: finish
+  collectibles:
+  - id: owl_token
+    title: Жетон совы
+    target: entrance
+  - id: pyramid_token
+    title: Жетон пирамиды
+    target: showcase
+  - id: cube_token
+    title: Жетон куба
+    target: finish
+interactions:
+- id: owl_wakeup
+  enabled: true
+  event:
+    type: on_target_detected
+    target: entrance
+  conditions:
+    mode: all
+    items:
+    - type: variable_equals
+      name: owl_awake
+      value: false
+  actions:
+  - type: show_text
+    text: Сова проснулась
+  - type: set_variable
+    name: owl_awake
+    value: true
+  - type: add_score
+    amount: 10
+  - type: complete_task
+    target: entrance
+  - type: play_animation
+    target: entrance
+    animation: idle
+- id: token_score
+  enabled: true
+  event:
+    type: on_item_collected
+  conditions:
+    mode: all
+    items: []
+  actions:
+  - type: add_score
+    amount: 5
+- id: quest_complete
+  enabled: true
+  event:
+    type: on_game_won
+  conditions:
+    mode: all
+    items: []
+  actions:
+  - type: show_text
+    text: Квест выполнен. Все три объекта найдены.
+- id: owl_clicked
+  enabled: true
+  event:
+    type: on_object_clicked
+    target: entrance
+  conditions:
+    mode: all
+    items:
+    - type: variable_equals
+      name: owl_awake
+      value: true
+  actions:
+  - type: show_text
+    text: Задание у совы выполнено
 points:
 - id: entrance
   marker_id: 0
